@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Algorithm Code Simulator - Full System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           GLOBAL VARIABLES (Combined)
+        ========================================= */
+        :root {
+            /* Stage 1 Variables */
+            --primary-s1: #00f0ff;       
+            --secondary-s1: #8a2be2;     
+            --font-cyber: 'Orbitron', sans-serif;
+            
+            /* Stage 2 Variables */
+            --primary-s2: #00eaff;       
+            --secondary-s2: #9b5cff;     
+            --glass-bg: rgba(16, 25, 50, 0.5); 
+            --glass-border: rgba(0, 234, 255, 0.15);
+            --text-muted: #a0aec0;
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'Inter', sans-serif;
+
+            /* Shared Variables */
+            --bg-dark: #0a0f1f;       
+            --text-main: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Global Body - Merged Properties */
+        body {
+            background: radial-gradient(circle at center, #11182c 0%, var(--bg-dark) 100%);
+            color: var(--text-main);
+            position: relative;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* NEW: Transition Flash Overlay */
+        #transition-flash {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, #ffffff 0%, var(--primary-s1) 50%, rgba(0, 240, 255, 0.8) 100%);
+            opacity: 0;
+            z-index: 9999;
+            pointer-events: none;
+            transition: opacity 0.6s ease-in-out;
+        }
+
+        body.flash-active #transition-flash {
+            opacity: 1;
+        }
+
+        /* =========================================
+           STAGE 1 SPECIFIC CSS
+        ========================================= */
+        #stage-1 {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            font-family: var(--font-cyber);
+        }
+
+        #stage-1 .grid-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            pointer-events: none;
+            perspective: 1000px;
+        }
+
+        .bg-particles {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #stage-1 .light-streak {
+            position: absolute;
+            width: 2px;
+            height: 150px;
+            background: linear-gradient(to bottom, transparent, var(--primary-s1), transparent);
+            opacity: 0.3;
+            animation: streakMove 4s linear infinite;
+        }
+
+        @keyframes streakMove {
+            0% { transform: translateY(-200px); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+        .ui-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            transition: opacity 1.5s ease;
+        }
+
+        .title-group {
+            text-align: center;
+            margin-bottom: 5vh;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+            z-index: 20;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .main-title {
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            line-height: 1.2;
+            color: #fff;
+        }
+
+        .main-title .highlight {
+            color: var(--primary-s1);
+            text-shadow: 0 0 15px var(--primary-s1), 0 0 30px var(--primary-s1);
+        }
+
+        .sub-title {
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: var(--secondary-s1);
+            margin-top: 15px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--secondary-s1);
+        }
+
+        .portal-wrapper {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 5vh;
+            /* Smoother curve for the zoom */
+            transition: transform 2.2s cubic-bezier(0.7, 0, 0.2, 1), opacity 2s;
+            z-index: 15;
+        }
+
+        .portal-core {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff 0%, var(--primary-s1) 40%, var(--secondary-s1) 80%, transparent 100%);
+            box-shadow: 0 0 50px var(--primary-s1), inset 0 0 50px var(--secondary-s1);
+            animation: pulseCore 3s ease-in-out infinite alternate;
+            z-index: 2;
+            transition: all 1s ease;
+        }
+
+        .portal-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid transparent;
+        }
+
+        .ring-1 {
+            width: 260px; height: 260px;
+            border-top: 4px solid var(--primary-s1);
+            border-bottom: 4px solid var(--primary-s1);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            animation: spin 8s linear infinite;
+        }
+
+        .ring-2 {
+            width: 310px; height: 310px;
+            border-left: 3px solid var(--secondary-s1);
+            border-right: 3px solid var(--secondary-s1);
+            box-shadow: 0 0 25px rgba(138, 43, 226, 0.4);
+            animation: spinReverse 12s linear infinite;
+        }
+
+        .ring-3 {
+            width: 350px; height: 350px;
+            border: 1px dashed var(--primary-s1);
+            opacity: 0.5;
+            animation: spin 20s linear infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes spinReverse { 100% { transform: rotate(-360deg); } }
+        
+        @keyframes pulseCore {
+            0% { transform: scale(0.95); opacity: 0.8; box-shadow: 0 0 40px var(--primary-s1); }
+            100% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 80px var(--primary-s1), inset 0 0 60px var(--secondary-s1); }
+        }
+
+        .symbols-layer {
+            position: absolute;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #stage-1 .math-symbol {
+            position: absolute;
+            color: var(--primary-s1);
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--primary-s1);
+            opacity: 0;
+            animation: floatSymbol 4s ease-in-out infinite;
+        }
+
+        @keyframes floatSymbol {
+            0% { transform: translateY(20px) scale(0.8); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-30px) scale(1.2); opacity: 0; }
+        }
+
+        .cyber-button {
+            position: relative;
+            background: rgba(10, 15, 31, 0.6);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--primary-s1);
+            color: var(--primary-s1);
+            font-family: var(--font-cyber);
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            padding: 20px 50px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2), inset 0 0 10px rgba(0, 240, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 20;
+            overflow: hidden;
+        }
+
+        .cyber-button::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.4), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.5s ease;
+        }
+
+        .cyber-button:hover {
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 30px var(--primary-s1), inset 0 0 20px var(--primary-s1);
+            transform: scale(1.05);
+            color: #fff;
+            text-shadow: 0 0 10px #fff;
+        }
+
+        .cyber-button:hover::before { left: 150%; }
+
+        /* Modified Transition State Classes */
+        body.transition-active .title-group,
+        body.transition-active .cyber-button {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.9);
+            pointer-events: none;
+        }
+
+        body.transition-active .portal-wrapper {
+            transform: scale(25); /* Zoomed in more */
+            opacity: 1;
+        }
+        
+        body.transition-active .portal-core {
+            background: #fff; 
+            /* Massive blue glow during zoom */
+            box-shadow: 0 0 400px var(--primary-s1), 0 0 200px #fff;
+        }
+
+        /* =========================================
+           STAGE 2 SPECIFIC CSS
+        ========================================= */
+        #stage-2 {
+            font-family: var(--font-body);
+            position: relative;
+        }
+
+        #stage-2 .grid-overlay-2 {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 234, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 234, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -2;
+            pointer-events: none;
+            perspective: 1000px;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        #stage-2 .light-streak-2 {
+            position: absolute;
+            width: 2px;
+            height: 150px;
+            background: linear-gradient(to bottom, transparent, var(--primary-s2), transparent);
+            opacity: 0.3;
+            animation: streakMoveS2 linear infinite;
+        }
+
+        @keyframes streakMoveS2 {
+            0% { transform: translateY(-200px); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+        #stage-2 .math-symbol-2 {
+            position: absolute;
+            color: var(--primary-s2);
+            opacity: 0;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--primary-s2), 0 0 20px var(--secondary-s2);
+            animation: floatUpS2 linear infinite;
+        }
+
+        @keyframes floatUpS2 {
+            0% { transform: translateY(110vh) rotate(0deg) scale(0.8); opacity: 0; }
+            10% { opacity: 0.25; }
+            90% { opacity: 0.25; }
+            100% { transform: translateY(-10vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+
+        .dashboard-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            animation: fadeIn 1.2s ease-out; /* Slightly longer fade for smoother reveal */
+            position: relative;
+            z-index: 10;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 234, 255, 0.15);
+            border-color: rgba(0, 234, 255, 0.4);
+        }
+
+        .dash-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .dash-header h1 {
+            font-family: var(--font-display);
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(0, 234, 255, 0.4);
+        }
+
+        .dash-header .accent {
+            color: var(--primary-s2);
+        }
+
+        .dash-header .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-top: 10px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.8fr 1fr; 
+            gap: 24px;
+        }
+
+        .main-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .side-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .input-panel label {
+            display: block;
+            font-family: var(--font-display);
+            color: var(--primary-s2);
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px 20px;
+            color: #fff;
+            font-size: 1.2rem;
+            font-family: var(--font-display);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-s2);
+            box-shadow: 0 0 15px rgba(0, 234, 255, 0.2);
+        }
+
+        .neon-btn {
+            background: transparent;
+            border: 2px solid var(--primary-s2);
+            color: var(--primary-s2);
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: bold;
+            padding: 0 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .neon-btn:hover {
+            background: var(--primary-s2);
+            color: #000;
+            box-shadow: 0 0 20px var(--primary-s2);
+            transform: scale(1.02);
+        }
+
+        .results-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .confidence-card {
+            grid-column: span 2;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .card-value.highlight {
+            color: var(--secondary-s2);
+            text-shadow: 0 0 10px rgba(155, 92, 255, 0.5);
+        }
+
+        .card-subtext {
+            font-size: 0.85rem;
+            color: var(--primary-s2);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%; 
+            background: linear-gradient(90deg, var(--primary-s2), var(--secondary-s2));
+            box-shadow: 0 0 10px var(--primary-s2);
+            transition: width 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .panel-title {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            color: var(--primary-s2);
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .neon-chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .history-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border-left: 3px solid var(--secondary-s2);
+        }
+
+        .hist-seq {
+            color: var(--text-main);
+            font-family: var(--font-display);
+        }
+
+        .hist-badge {
+            background: rgba(155, 92, 255, 0.2);
+            color: var(--secondary-s2);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr; 
+            }
+        }
+
+        @media (max-width: 600px) {
+            .input-group {
+                flex-direction: column;
+            }
+            .neon-btn {
+                padding: 15px;
+            }
+            .results-container {
+                grid-template-columns: 1fr; 
+            }
+            .confidence-card {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="transition-flash"></div>
+
+    <div id="stage-1">
+        <div class="grid-overlay"></div>
+        <div class="bg-particles" id="bg-particles"></div>
+
+        <div class="ui-container" id="ui-container">
+            <div class="title-group" id="title-group">
+                <h1 class="main-title">JAVA ALGORITHM <br><span class="highlight">CODE SIMULATOR</span></h1>
+                <h2 class="sub-title">Mathematical Pattern Prediction System</h2>
+            </div>
+
+            <div class="portal-wrapper" id="portal-wrapper">
+                <div class="portal-ring ring-1"></div>
+                <div class="portal-ring ring-2"></div>
+                <div class="portal-ring ring-3"></div>
+                <div class="portal-core"></div>
+                
+                <div class="symbols-layer" id="symbols-layer"></div>
+            </div>
+
+            <button class="cyber-button" id="enter-btn">Enter Your Simulation</button>
+        </div>
+    </div>
+
+    <div id="stage-2" style="display: none;">
+        <div class="grid-overlay-2"></div>
+        <div id="bg-canvas"></div>
+
+        <div class="dashboard-wrapper">
+            <header class="dash-header">
+                <h1 class="glow-text">PATTERN ENGINE <span class="accent">DASHBOARD</span></h1>
+                <p class="subtitle">Analyze sequences and predict mathematical patterns</p>
+            </header>
+
+            <main class="dashboard-grid">
+                <section class="main-column">
+                    <div class="glass-card input-panel">
+                        <label for="sequence-input">Enter Number Sequence</label>
+                        <div class="input-group">
+                            <input type="text" id="sequence-input" placeholder="e.g. 2, 4, 8, 16" autocomplete="off">
+                            <button id="predict-btn" class="neon-btn">Predict Pattern</button>
+                        </div>
+                    </div>
+
+                    <div class="results-container">
+                        <div class="glass-card result-card">
+                            <div class="card-icon">🧠</div>
+                            <h3 class="card-title">Detected Pattern</h3>
+                            <div class="card-value" id="res-pattern">Awaiting Input...</div>
+                            <div class="card-subtext" id="res-rule">--</div>
+                        </div>
+
+                        <div class="glass-card result-card">
+                            <div class="card-icon">🔮</div>
+                            <h3 class="card-title">Next Values</h3>
+                            <div class="card-value highlight" id="res-values">--</div>
+                        </div>
+
+                        <div class="glass-card result-card confidence-card">
+                            <h3 class="card-title">Confidence Level</h3>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="confidence-fill"></div>
+                            </div>
+                            <div class="card-subtext" id="res-confidence">0% Accuracy estimated</div>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="side-column">
+                    <div class="glass-card side-panel">
+                        <h3 class="panel-title">Pattern Visualization</h3>
+                        <div class="chart-container">
+                            <svg viewBox="0 0 200 100" class="neon-chart">
+                                <polyline fill="none" stroke="var(--primary-s2)" stroke-width="3" 
+                                          points="0,90 40,70 80,40 120,60 160,20 200,10" 
+                                          filter="drop-shadow(0 0 5px var(--primary-s2))"/>
+                                <circle cx="160" cy="20" r="4" fill="#fff" filter="drop-shadow(0 0 5px #fff)"/>
+                                <circle cx="200" cy="10" r="4" fill="#fff" filter="drop-shadow(0 0 5px #fff)"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="glass-card side-panel">
+                        <h3 class="panel-title">Recent Simulations</h3>
+                        <ul class="history-list">
+                            <li>
+                                <span class="hist-seq">1, 1, 2, 3, 5</span>
+                                <span class="hist-badge">Fibonacci</span>
+                            </li>
+                            <li>
+                                <span class="hist-seq">3, 6, 9, 12</span>
+                                <span class="hist-badge">Arithmetic</span>
+                            </li>
+                            <li>
+                                <span class="hist-seq">1, 4, 9, 16</span>
+                                <span class="hist-badge">Perfect Squares</span>
+                            </li>
+                        </ul>
+                    </div>
+                </aside>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // --- STAGE 1 LOGIC ---
+        const symbolsLayer = document.getElementById('symbols-layer');
+        const mathChars = ['π', 'Σ', '√', '∞', '∫', 'Δ', '1', '0', 'θ', 'λ'];
+        
+        function createSymbolS1() {
+            const span = document.createElement('span');
+            span.classList.add('math-symbol');
+            span.innerText = mathChars[Math.floor(Math.random() * mathChars.length)];
+            
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 100 + Math.random() * 80; 
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            
+            span.style.left = `calc(50% + ${x}px)`;
+            span.style.top = `calc(50% + ${y}px)`;
+            
+            const duration = 3 + Math.random() * 3;
+            span.style.animationDuration = `${duration}s`;
+            
+            symbolsLayer.appendChild(span);
+
+            setTimeout(() => { span.remove(); }, duration * 1000);
+        }
+        setInterval(createSymbolS1, 400);
+
+        const particlesLayer = document.getElementById('bg-particles');
+        function createLightStreakS1() {
+            const streak = document.createElement('div');
+            streak.classList.add('light-streak');
+            streak.style.left = `${Math.random() * 100}vw`;
+            streak.style.animationDuration = `${2 + Math.random() * 4}s`;
+            particlesLayer.appendChild(streak);
+
+            setTimeout(() => { streak.remove(); }, 6000);
+        }
+        setInterval(createLightStreakS1, 800);
+        for(let i=0; i<5; i++) createLightStreakS1();
+
+        const enterBtn = document.getElementById('enter-btn');
+        
+        enterBtn.addEventListener('click', () => {
+            // Start the portal zoom animation
+            document.body.classList.add('transition-active');
+            
+            // Trigger the bright blue screen flash right before the portal hits the camera
+            setTimeout(() => {
+                document.body.classList.add('flash-active');
+            }, 1300); // Trigger flash at 1.3s
+            
+            // Swap the stages while the screen is completely white/blue
+            setTimeout(() => {
+                document.getElementById('stage-1').style.display = 'none';
+                document.getElementById('stage-2').style.display = 'block';
+                
+                // Remove the zoom class from body (cleanup)
+                document.body.classList.remove('transition-active');
+                
+                // Fade out the flash to reveal Stage 2
+                setTimeout(() => {
+                    document.body.classList.remove('flash-active');
+                }, 100); 
+                
+            }, 1900); // Swap at peak flash brightness (1.9s)
+        });
+
+        // --- STAGE 2 LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const bgCanvas = document.getElementById('bg-canvas');
+            const symbolsS2 = ['π', 'Σ', '√', '∞', '∫', 'Δ', 'x²', 'f(x)'];
+            
+            function createMathSymbolS2() {
+                const el = document.createElement('div');
+                el.classList.add('math-symbol-2');
+                el.innerText = symbolsS2[Math.floor(Math.random() * symbolsS2.length)];
+                
+                el.style.left = `${Math.random() * 100}vw`;
+                
+                const size = Math.random() * 1.5 + 0.5;
+                el.style.fontSize = `${size}rem`;
+                el.style.animationDuration = `${Math.random() * 10 + 10}s`;
+                
+                bgCanvas.appendChild(el);
+
+                setTimeout(() => { el.remove(); }, 20000); 
+            }
+
+            function createLightStreakS2() {
+                const streak = document.createElement('div');
+                streak.classList.add('light-streak-2');
+                streak.style.left = `${Math.random() * 100}vw`;
+                streak.style.animationDuration = `${2 + Math.random() * 4}s`;
+                bgCanvas.appendChild(streak);
+
+                setTimeout(() => { streak.remove(); }, 6000);
+            }
+
+            setInterval(createMathSymbolS2, 1500);
+            for(let i=0; i<8; i++) createMathSymbolS2();
+
+            setInterval(createLightStreakS2, 1000);
+            for(let i=0; i<4; i++) createLightStreakS2();
+
+            const predictBtn = document.getElementById('predict-btn');
+            const inputField = document.getElementById('sequence-input');
+            const confFill = document.getElementById('confidence-fill');
+
+            predictBtn.addEventListener('click', async () => {
+
+    const rawInput = inputField.value.trim();
+    if (!rawInput) return;
+
+    predictBtn.innerText = "ANALYZING...";
+    predictBtn.style.opacity = "0.7";
+    predictBtn.style.pointerEvents = "none";
+    confFill.style.width = "0%";
+
+    try {
+
+        const response = await fetch("http://localhost:8080/predict", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                sequence: rawInput
+            })
+        });
+
+        const data = await response.json();
+
+        document.getElementById("res-pattern").innerText = data.pattern;
+        document.getElementById("res-values").innerText = data.nextValues;
+        document.getElementById("res-confidence").innerText = data.confidence + " Accuracy estimated";
+
+        confFill.style.width = data.confidence;
+
+    } catch (error) {
+        console.error("Error:", error);
+    }
+
+    predictBtn.innerText = "PREDICT PATTERN";
+    predictBtn.style.opacity = "1";
+    predictBtn.style.pointerEvents = "all";
+
+});
+        });
+    </script>
+</body>
+</html>
